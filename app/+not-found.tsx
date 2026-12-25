@@ -1,17 +1,19 @@
+import React from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import { Link, Stack } from 'expo-router';
-import { StyleSheet } from 'react-native';
-
-import { Text, View } from '@/components/Themed';
+import { colors, radius, spacing, typography } from '@/src/theme';
 
 export default function NotFoundScreen() {
   return (
     <>
-      <Stack.Screen options={{ title: 'Oops!' }} />
+      <Stack.Screen options={{ title: 'Not Found', headerShown: false }} />
       <View style={styles.container}>
-        <Text style={styles.title}>This screen doesn't exist.</Text>
-
-        <Link href="/" style={styles.link}>
-          <Text style={styles.linkText}>Go to home screen!</Text>
+        <Text style={typography.h1}>Screen not found</Text>
+        <Text style={[typography.bodySecondary, styles.subtitle]}>
+          This route does not exist in LifeOS.
+        </Text>
+        <Link href="/(tabs)" style={styles.link}>
+          <Text style={styles.linkText}>Return to Dashboard</Text>
         </Link>
       </View>
     </>
@@ -23,18 +25,23 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 20,
+    padding: spacing.xl,
+    backgroundColor: colors.background,
+    gap: spacing.sm,
   },
-  title: {
-    fontSize: 20,
-    fontWeight: 'bold',
+  subtitle: {
+    textAlign: 'center',
   },
   link: {
-    marginTop: 15,
-    paddingVertical: 15,
+    marginTop: spacing.base,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.purple,
   },
   linkText: {
-    fontSize: 14,
-    color: '#2e78b7',
+    fontSize: 15,
+    fontWeight: '600',
+    color: colors.textPrimary,
   },
 });
