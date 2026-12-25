@@ -1,10 +1,22 @@
-/**
- * Placeholder configuration for future Supabase authentication and database sync.
- * Keep all environment secrets out of source control and use EXPO_PUBLIC_* only
- * for public client keys (anon key) once Supabase is connected in Phase 2.
- */
+
+import { createClient } from '@supabase/supabase-js';
+
+const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL!;
+const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY!;
+
+export const supabase = createClient(
+  supabaseUrl,
+  supabaseAnonKey
+);
+
 export const supabaseConfig = {
-  isConfigured: false,
+  isConfigured: true,
   provider: 'Supabase',
-  plannedTables: ['profiles', 'tasks', 'habits', 'habit_logs', 'goals', 'events', 'reflections'],
+  plannedTables: [
+    'profiles',
+    'tasks',
+    'habits',
+    'goals',
+    'journal_entries',
+  ],
 } as const;

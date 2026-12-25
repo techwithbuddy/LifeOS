@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import { checkBackendHealth } from '@/src/services/api';
 import {
   AIInsightCard,
   DailyProgressCard,
@@ -18,6 +19,26 @@ import { formatFullDate, getTimeOfDayGreeting } from '@/src/utils/date';
 export default function DashboardScreen() {
   const router = useRouter();
   const [addModalOpen, setAddModalOpen] = useState(false);
+
+  const [backendStatus, setBackendStatus] = useState<
+    'checking' | 'connected' | 'disconnected'
+  >('checking');
+
+  useEffect(() => {
+    let mounted = true;
+
+    checkBackendHealth()
+      .then(() => {
+        if (mounted) setBackendStatus('connected');
+      })
+      .catch(() => {
+        if (mounted) setBackendStatus('disconnected');
+      });
+
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   const {
     profile,
@@ -65,12 +86,14 @@ export default function DashboardScreen() {
 
           {/* Daily Progress Hero */}
           <DailyProgressCard
+
             percent={dailyProgressPercent}
             tasksCompleted={todayTasksCompleted}
             tasksTotal={todayTasksTotal}
             habitsCompleted={habitsCompletedToday}
             habitsTotal={habitsTotal}
           />
+
 
           {/* Quick Actions */}
           <QuickActionsRow
@@ -247,5 +270,29 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '700',
     color: colors.blueLight,
+  },
+  backendStatus: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    alignSelf: 'flex-start',
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    backgroundColor: colors.surface,
+    borderRadius: radius.full,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+
+  statusDot: {
+    width: 8,
+    height: 8,
+    borderRadius: radius.full,
+  },
+
+  backendStatusText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: colors.textSecondary,
   },
 });
