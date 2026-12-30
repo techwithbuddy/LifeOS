@@ -13,6 +13,7 @@
       "userInterfaceStyle": "dark"
     },
     "android": {
+      "package": "com.techwithbuddy.lifeos",
       "userInterfaceStyle": "dark",
       "adaptiveIcon": {
         "backgroundColor": "#0A0D14",
@@ -41,6 +42,16 @@
     ],
     "experiments": {
       "typedRoutes": true
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "6caa8d40-6c40-499b-befa-1159a9738220"
+      }
     }
   }
 }
