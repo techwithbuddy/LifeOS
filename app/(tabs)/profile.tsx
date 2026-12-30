@@ -1,4 +1,5 @@
 import React from 'react';
+import { Alert } from 'react-native';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -7,11 +8,40 @@ import { Badge, Card, ScreenHeader } from '@/src/components/ui';
 import { aiServiceConfig } from '@/src/services/aiService';
 import { supabaseConfig } from '@/src/services/supabaseConfig';
 import { useLifeOS } from '@/src/state/LifeOSContext';
+import { signOut } from '@/src/services/authService';
+import { useAuth } from '@/src/state/AuthContext';
 import { colors, layout, radius, spacing, typography } from '@/src/theme';
 
 export default function ProfileScreen() {
   const router = useRouter();
   const { profile, updateProfile, resetOnboarding, goals } = useLifeOS();
+  const { user } = useAuth();
+
+  const displayName =
+    user?.user_metadata?.full_name ||
+    user?.email?.split('@')[0] ||
+    'LifeOS User';
+
+  const displayEmail = user?.email || '';
+
+  const initials = displayName
+    .split(' ')
+    .map((part: string) => part[0])
+    .join('')
+    .toUpperCase()
+    .slice(0, 2);
+
+  const handleLogout = async () => {
+    try {
+      await signOut();
+      router.replace('/login');
+    } catch (error) {
+      Alert.alert(
+        'Logout Failed',
+        error instanceof Error ? error.message : 'Please try again.'
+      );
+    }
+  };
 
   const handleReplayOnboarding = () => {
     resetOnboarding();
@@ -30,12 +60,12 @@ export default function ProfileScreen() {
           {/* Identity Card */}
           <Card variant="accent" style={styles.profileCard}>
             <View style={styles.avatar}>
-              <Text style={styles.avatarText}>{profile.initials}</Text>
+              <Text style={styles.avatarText}>{initials}</Text>
             </View>
             <View style={styles.profileInfo}>
-              <Text style={typography.h2}>{profile.name}</Text>
-              <Text style={typography.bodySecondary}>{profile.role}</Text>
-              <Text style={typography.caption}>{profile.email}</Text>
+              <Text style={typography.h2}>{displayName}</Text>
+              <Text style={typography.bodySecondary}>LifeOS Member</Text>
+              <Text style={typography.caption}>{displayEmail}</Text>
             </View>
           </Card>
 
@@ -141,6 +171,34 @@ export default function ProfileScreen() {
           </View>
 
           <Text style={[typography.caption, styles.version]}>
+
+            <Card noPadding>
+              <Pressable
+                onPress={handleLogout}
+                style={({ pressed }) => [
+                  styles.row,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <View style={styles.rowLeft}>
+                  <Ionicons
+                    name="log-out-outline"
+                    size={20}
+                    color={colors.danger}
+                  />
+                  <Text style={[typography.body, { color: colors.danger }]}>
+                    Log Out
+                  </Text>
+                </View>
+
+                <Ionicons
+                  name="chevron-forward"
+                  size={16}
+                  color={colors.textMuted}
+                />
+              </Pressable>
+            </Card>
+
             LifeOS v1.0.0 · Phase 1 Prototype (Mock Data)
           </Text>
         </View>
