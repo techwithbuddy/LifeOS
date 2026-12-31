@@ -58,7 +58,12 @@ export async function createTask(
         .select()
         .single();
 
-    if (error) throw error;
+    if (error) {
+        console.error('SUPABASE TASK INSERT ERROR:', error);
+        throw error;
+    }
+
+    console.log('TASK SAVED SUCCESSFULLY:', data);
 
     return mapTask(data);
 }
