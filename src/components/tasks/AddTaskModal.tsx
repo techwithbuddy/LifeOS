@@ -25,7 +25,7 @@ interface AddTaskModalProps {
     priority: TaskPriority;
     dueLabel: string;
     isToday: boolean;
-  }) => void;
+  }) => Promise<void>;
 }
 
 const categories: TaskCategory[] = ['Work', 'Personal', 'Health', 'Learning', 'Finance'];
@@ -37,23 +37,43 @@ export function AddTaskModal({ visible, onClose, onSubmit }: AddTaskModalProps) 
   const [category, setCategory] = useState<TaskCategory>('Work');
   const [priority, setPriority] = useState<TaskPriority>('medium');
   const [isToday, setIsToday] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
 
-  const handleSave = () => {
-    if (!title.trim()) return;
-    onSubmit({
-      title: title.trim(),
-      notes: notes.trim() || undefined,
-      category,
-      priority,
-      dueLabel: isToday ? 'Today' : 'Upcoming',
-      isToday,
-    });
-    setTitle('');
-    setNotes('');
-    setCategory('Work');
-    setPriority('medium');
-    setIsToday(true);
-    onClose();
+  const handleSave = async () => {
+    if (!title.trim() || saving) return;
+
+    setSaving(true);
+    setErrorMessage('');
+
+    try {
+      await onSubmit({
+        title: title.trim(),
+        notes: notes.trim() || undefined,
+        category,
+        priority,
+        dueLabel: isToday ? 'Today' : 'Upcoming',
+        isToday,
+      });
+
+      setTitle('');
+      setNotes('');
+      setCategory('Work');
+      setPriority('medium');
+      setIsToday(true);
+
+      onClose();
+    } catch (error) {
+      console.error('Task creation failed:', error);
+
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : 'Unable to save task. Please try again.'
+      );
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -156,10 +176,16 @@ export function AddTaskModal({ visible, onClose, onSubmit }: AddTaskModalProps) 
             </View>
           </ScrollView>
 
+          {errorMessage ? (
+            <Text style={{ color: '#EF4444', fontSize: 13 }}>
+              {errorMessage}
+            </Text>
+          ) : null}
+
           <Button
-            label="Add Task"
+            label={saving ? 'Saving...' : 'Add Task'}
             onPress={handleSave}
-            disabled={!title.trim()}
+            disabled={!title.trim() || saving}
             icon="add-circle-outline"
             iconPosition="left"
             size="lg"

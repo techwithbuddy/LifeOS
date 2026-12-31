@@ -1,4 +1,19 @@
-import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react';
+import { useAuth } from '@/src/state/AuthContext';
+
+import {
+  fetchTasks,
+  createTask,
+  updateTaskStatus,
+  removeTask,
+} from '@/src/services/taskService';
 import * as Haptics from 'expo-haptics';
 import {
   initialAIMessages,
@@ -47,9 +62,9 @@ interface LifeOSContextValue {
   updateProfile: (patch: Partial<UserProfile>) => void;
 
   tasks: Task[];
-  toggleTask: (id: string) => void;
-  addTask: (input: NewTaskInput) => void;
-  deleteTask: (id: string) => void;
+toggleTask: (id: string) => Promise<void>;
+addTask: (input: NewTaskInput) => Promise<void>;
+deleteTask: (id: string) => Promise<void>;
 
   habits: Habit[];
   toggleHabitToday: (id: string) => void;
@@ -74,14 +89,43 @@ interface LifeOSContextValue {
 const LifeOSContext = createContext<LifeOSContextValue | null>(null);
 
 export function LifeOSProvider({ children }: { children: React.ReactNode }) {
+  const { user, loading: authLoading } = useAuth();
   const [hasCompletedOnboarding, setHasCompletedOnboarding] = useState(false);
   const [profile, setProfile] = useState<UserProfile>(initialUserProfile);
-  const [tasks, setTasks] = useState<Task[]>(initialTasks);
+
+  const [tasks, setTasks] = useState<Task[]>([]);
   const [habits, setHabits] = useState<Habit[]>(initialHabits);
   const [goals, setGoals] = useState<Goal[]>(initialGoals);
   const [events] = useState<CalendarEvent[]>(initialEvents);
   const [aiMessages, setAIMessages] = useState<AIMessage[]>(initialAIMessages);
+useEffect(() => {
+  let active = true;
 
+  async function loadTasks() {
+    if (authLoading) return;
+
+    if (!user) {
+      setTasks([]);
+      return;
+    }
+
+    try {
+      const savedTasks = await fetchTasks(user.id);
+
+      if (active) {
+        setTasks(savedTasks);
+      }
+    } catch (error) {
+      console.error('Failed to load tasks:', error);
+    }
+  }
+
+  loadTasks();
+
+  return () => {
+    active = false;
+  };
+}, [user?.id, authLoading]);
   const triggerHaptic = useCallback(
     (style: Haptics.ImpactFeedbackStyle = Haptics.ImpactFeedbackStyle.Light) => {
       if (!profile.hapticsEnabled) return;
@@ -109,44 +153,59 @@ export function LifeOSProvider({ children }: { children: React.ReactNode }) {
     setProfile((prev) => ({ ...prev, ...patch }));
   }, []);
 
-  const toggleTask = useCallback(
-    (id: string) => {
-      triggerHaptic(Haptics.ImpactFeedbackStyle.Light);
-      setTasks((prev) =>
-        prev.map((task) =>
-          task.id === id ? { ...task, completed: !task.completed } : task
-        )
-      );
-    },
-    [triggerHaptic]
-  );
+ const toggleTask = useCallback(
+  async (id: string) => {
+    if (!user) throw new Error('Please log in first.');
 
-  const addTask = useCallback(
-    (input: NewTaskInput) => {
-      triggerHaptic(Haptics.ImpactFeedbackStyle.Medium);
-      const newTask: Task = {
-        id: `task-${Date.now()}`,
-        title: input.title.trim(),
-        notes: input.notes?.trim() || undefined,
-        category: input.category,
-        priority: input.priority,
-        dueLabel: input.dueLabel?.trim() || 'Today',
-        isToday: input.isToday ?? true,
-        completed: false,
-      };
-      setTasks((prev) => [newTask, ...prev]);
-    },
-    [triggerHaptic]
-  );
+    const task = tasks.find((item) => item.id === id);
+    if (!task) return;
 
-  const deleteTask = useCallback(
-    (id: string) => {
-      triggerHaptic(Haptics.ImpactFeedbackStyle.Light);
-      setTasks((prev) => prev.filter((task) => task.id !== id));
-    },
-    [triggerHaptic]
-  );
+    const nextCompleted = !task.completed;
 
+    await updateTaskStatus(user.id, id, nextCompleted);
+
+    setTasks((prev) =>
+      prev.map((item) =>
+        item.id === id
+          ? { ...item, completed: nextCompleted }
+          : item
+      )
+    );
+
+    triggerHaptic(Haptics.ImpactFeedbackStyle.Light);
+  },
+  [user, tasks, triggerHaptic]
+);
+
+const addTask = useCallback(
+  async (input: NewTaskInput) => {
+    if (!user) throw new Error('Please log in first.');
+
+    const newTask = await createTask(user.id, {
+      ...input,
+      dueLabel: input.dueLabel ?? 'Today',
+      isToday: input.isToday ?? true,
+    });
+
+    setTasks((prev) => [newTask, ...prev]);
+
+    triggerHaptic(Haptics.ImpactFeedbackStyle.Medium);
+  },
+  [user, triggerHaptic]
+);
+
+const deleteTask = useCallback(
+  async (id: string) => {
+    if (!user) throw new Error('Please log in first.');
+
+    await removeTask(user.id, id);
+
+    setTasks((prev) => prev.filter((task) => task.id !== id));
+
+    triggerHaptic(Haptics.ImpactFeedbackStyle.Light);
+  },
+  [user, triggerHaptic]
+);
   const toggleHabitToday = useCallback(
     (id: string) => {
       triggerHaptic(Haptics.ImpactFeedbackStyle.Light);
